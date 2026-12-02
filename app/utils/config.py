@@ -30,12 +30,28 @@ class Config:
 
     # Deduplication & feature matching
     phash_identical_distance: int = 4
+    phash_dct_size: int = 32
+    phash_hash_size: int = 8
     ssim_near_identical: float = 0.97
+    ssim_window_size: int = 11
+    ssim_sigma: float = 1.5
+    ssim_k1: float = 0.01
+    ssim_k2: float = 0.03
     orb_features: int = 1500
     match_ratio: float = 0.75
     min_inliers: int = 25
+    ransac_reproj_threshold: float = 3.0
+    min_inlier_ratio: float = 0.25
+    homography_min_det: float = 0.25
+    homography_max_det: float = 4.0
+    homography_max_anisotropy: float = 2.5
+    homography_max_perspective: float = 0.005
+    homography_eps: float = 1e-6
+    ink_min_component_area: int = 4
+    ink_align_dilate_kernel: int = 5
     new_content_threshold: float = 0.08
     supersede_coverage: float = 0.85
+    min_overlap_coverage: float = 0.20
 
     # Visibility & obstruction detection
     obstruction_reject_ratio: float = 0.25

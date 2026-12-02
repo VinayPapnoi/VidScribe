@@ -59,3 +59,15 @@ Known limitations of this local heuristic:
 - **Skin tone & lighting variation:** Very harsh warm/cool lighting, deep shadows, overexposure, or skin tones outside the default `YCrCb`/`HSV` bounds can under- or over-segment. These thresholds can be adjusted in `app/utils/config.py`.
 - **Skin-colored backgrounds & props:** Warm wooden desks, beige/tan paper, kraft notebooks, or orange/peach sticky notes can trigger false-positive skin masks.
 - **Horizontal row-band approximation:** Single-frame content weighting marks full horizontal row bands that contain visible ink, so an obstruction sitting in a wide empty horizontal margin *next to* short lines of text may still receive partial content weighting.
+
+## Duplicate & Overlap Detection Notes
+
+`app/core/duplicate_detector.py` uses a 4-stage pipeline:
+1. **Fast check:** 64-bit DCT perceptual hash (`phash_identical_distance`) + grayscale SSIM (`ssim_near_identical`).
+2. **Alignment:** ORB keypoints (masked to exclude detected obstructions) + Lowe ratio test + RANSAC homography (`min_inliers`, `min_inlier_ratio`, and non-degeneracy checks for determinant, anisotropy, perspective, and corner orientation).
+3. **Bidirectional ink coverage:** Adaptive-thresholded ink masks (denoised by component area and excluding dilated obstruction masks) are warped in both directions and dilated by `ink_align_dilate_kernel` (~5 px) to tolerate slight alignment residual. Any ink in frame B outside frame A's warped field of view is uncovered and counts directly as new content in `new_ratio(B vs A)` (and symmetrically for A outside B).
+4. **Decision:** Checks `IDENTICAL` (both `< new_content_threshold`), `DISTINCT_OVERLAP` (both `>= new_content_threshold`), `B_SUPERSEDES_A` / `A_SUPERSEDES_B` (`>= new_content_threshold` in one direction and `>= supersede_coverage` in the other), and `DIFFERENT` when alignment fails or overlap falls below `min_overlap_coverage`.
+
+Observed marginal cases & mitigations:
+- **Totally different pages with similar typography/layout:** On synthetic pages sharing identical font style and numbered prefixes (`1.`, `2.`, ...), ORB + RANSAC can find ~60 accidental glyph inliers (`inlier_ratio ~ 0.15`). Requiring `min_inlier_ratio = 0.25` and `min_overlap_coverage = 0.20` prevents false alignment from misclassifying distinct pages as `DISTINCT_OVERLAP`.
+- **Mutual edits with high overlap:** When both A and B add 8–15% unique content (so `coverage` is ~85–92%), evaluating `both >= new_content_threshold -> DISTINCT_OVERLAP` before supersession ensures neither side's unique notes are dropped.
