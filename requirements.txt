@@ -1,0 +1,13 @@
+# Core runtime dependencies (pinned minimum versions)
+PySide6>=6.6.0
+opencv-python>=4.9.0
+numpy>=1.26.0
+Pillow>=10.2.0
+reportlab>=4.1.0
+
+# Testing
+pytest>=8.0.0
+
+# Optional enhancements (uncomment as needed)
+# yt-dlp>=2024.1.0
+# mediapipe>=0.10.14

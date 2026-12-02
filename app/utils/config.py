@@ -1,0 +1,61 @@
+"""Application configuration dataclass with all tunable parameters."""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Config:
+    """Centralized configuration for LectureNotes AI."""
+
+    # Sampling & analysis sizing
+    sample_interval_sec: float = 1.0
+    analysis_width: int = 640
+    seek_frame_threshold: int = 30
+
+    # Frame quality thresholds & scoring weights
+    blur_min_laplacian: float = 60.0
+    brightness_range: tuple[int, int] = (40, 220)
+    extreme_brightness_max: float = 252.0
+    min_contrast_std: float = 25.0
+    pixel_max_value: float = 255.0
+    sharpness_norm_ref: float = 300.0
+    adaptive_thresh_block_size: int = 25
+    adaptive_thresh_c: int = 12
+    min_content_ratio: float = 0.005
+    content_norm_target: float = 0.08
+    quality_weight_sharpness: float = 0.50
+    quality_weight_exposure: float = 0.25
+    quality_weight_content: float = 0.25
+    quality_scale_max: float = 100.0
+
+    # Deduplication & feature matching
+    phash_identical_distance: int = 4
+    ssim_near_identical: float = 0.97
+    orb_features: int = 1500
+    match_ratio: float = 0.75
+    min_inliers: int = 25
+    new_content_threshold: float = 0.08
+    supersede_coverage: float = 0.85
+
+    # Visibility & obstruction detection
+    obstruction_reject_ratio: float = 0.25
+    obstruction_penalty_ratio: float = 0.10
+    obstruction_min_penalty_multiplier: float = 0.50
+    obstruction_margin_weight: float = 0.25
+    skin_ycrcb_lower: tuple[int, int, int] = (40, 133, 77)
+    skin_ycrcb_upper: tuple[int, int, int] = (255, 178, 130)
+    skin_hsv_lower: tuple[int, int, int] = (0, 30, 45)
+    skin_hsv_upper: tuple[int, int, int] = (25, 190, 255)
+    skin_morph_open_kernel: int = 5
+    skin_morph_close_kernel: int = 9
+    min_obstruction_component_ratio: float = 0.005
+    max_obstruction_components: int = 2
+    content_band_dilate_rows: int = 25
+    obstruction_mask_dilate_kernel: int = 5
+    use_mediapipe: bool = True
+    mediapipe_max_hands: int = 2
+    mediapipe_min_confidence: float = 0.5
+    mediapipe_hull_dilate_kernel: int = 7
+
+    # Export options
+    enhance: bool = False
