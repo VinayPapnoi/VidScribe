@@ -1,0 +1,119 @@
+QMainWindow, QWidget#ScreenRoot {
+    background-color: #f5f7fb;
+    color: #1e293b;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+}
+
+QLabel#TitleLabel {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+QLabel#SubtitleLabel {
+    font-size: 13px;
+    color: #475569;
+}
+
+QLabel#SectionLabel {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+QFrame#CardFrame {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#StatCard {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+QLabel#StatValue {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1d4ed8;
+}
+
+QLabel#StatTitle {
+    font-size: 11px;
+    color: #64748b;
+}
+
+QLineEdit, QDoubleSpinBox {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #0f172a;
+}
+
+QLineEdit:disabled {
+    background-color: #f1f5f9;
+    color: #94a3b8;
+}
+
+QPushButton {
+    background-color: #e2e8f0;
+    color: #1e293b;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background-color: #cbd5e1;
+}
+
+QPushButton#PrimaryButton {
+    background-color: #2563eb;
+    color: #ffffff;
+    padding: 10px 22px;
+    font-size: 14px;
+}
+
+QPushButton#PrimaryButton:hover {
+    background-color: #1d4ed8;
+}
+
+QPushButton#PrimaryButton:disabled {
+    background-color: #93c5fd;
+    color: #eff6ff;
+}
+
+QPushButton#DangerButton {
+    background-color: #dc2626;
+    color: #ffffff;
+    padding: 9px 20px;
+}
+
+QPushButton#DangerButton:hover {
+    background-color: #b91c1c;
+}
+
+QPushButton#DangerButton:disabled {
+    background-color: #fca5a5;
+    color: #fef2f2;
+}
+
+QProgressBar {
+    background-color: #e2e8f0;
+    border: none;
+    border-radius: 6px;
+    height: 16px;
+    text-align: center;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+QProgressBar::chunk {
+    background-color: #2563eb;
+    border-radius: 6px;
+}

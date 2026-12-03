@@ -255,6 +255,10 @@ def _handle_unusable_streak(
             stats.rejected_other -= 1
 
 
+StatsCallback = Callable[[int, int, int, int], None]
+StageCallback = Callable[[str], None]
+
+
 def select_screenshots(
     video_path: Union[str, Path],
     config: Optional[Config] = None,
@@ -262,6 +266,8 @@ def select_screenshots(
     cancel_callback: Optional[CancelCallback] = None,
     progress_callback: Optional[ProgressCallback] = None,
     use_mediapipe: Optional[bool] = None,
+    stats_callback: Optional[StatsCallback] = None,
+    stage_callback: Optional[StageCallback] = None,
 ) -> SelectionResult:
     """Select the clearest, non-redundant original screenshots from ``video_path``.
 
@@ -296,6 +302,8 @@ def select_screenshots(
             shutil.rmtree(out_dir, ignore_errors=True)
 
     try:
+        if stage_callback is not None:
+            stage_callback("Analyzing frames & deduplicating...")
         with VisibilityDetector(config=cfg, use_mediapipe=use_mediapipe) as vis_detector:
             for idx, (ts, full_frame) in enumerate(
                 extract_frames(
@@ -316,6 +324,17 @@ def select_screenshots(
                     )
 
                 stats.frames_analyzed += 1
+                if stats_callback is not None:
+                    live_selected = len(kept) + (1 if group_best is not None else 0)
+                    total_rejected = (
+                        stats.rejected_blurry + stats.rejected_obstructed + stats.rejected_other
+                    )
+                    stats_callback(
+                        stats.frames_analyzed,
+                        live_selected,
+                        stats.duplicates_removed,
+                        total_rejected,
+                    )
                 analysis_bgr = _resize_to_analysis_bgr(full_frame, cfg)
                 q_metrics = frame_quality.evaluate_frame(analysis_bgr, cfg)
                 vis = vis_detector.detect(analysis_bgr)
@@ -470,6 +489,8 @@ def select_screenshots(
             )
 
         # Finalize trailing active group or trailing unusable segment.
+        if stage_callback is not None:
+            stage_callback("Finalizing selected screenshots...")
         if group_best is not None:
             _finalize_group(
                 group_best,

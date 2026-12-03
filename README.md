@@ -27,6 +27,14 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
+## Running the Desktop App
+
+With the virtual environment activated:
+
+```powershell
+python main.py
+```
+
 ## Running Tests
 
 With the virtual environment activated:
