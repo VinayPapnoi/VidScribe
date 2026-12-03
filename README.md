@@ -71,3 +71,15 @@ Known limitations of this local heuristic:
 Observed marginal cases & mitigations:
 - **Totally different pages with similar typography/layout:** On synthetic pages sharing identical font style and numbered prefixes (`1.`, `2.`, ...), ORB + RANSAC can find ~60 accidental glyph inliers (`inlier_ratio ~ 0.15`). Requiring `min_inlier_ratio = 0.25` and `min_overlap_coverage = 0.20` prevents false alignment from misclassifying distinct pages as `DISTINCT_OVERLAP`.
 - **Mutual edits with high overlap:** When both A and B add 8–15% unique content (so `coverage` is ~85–92%), evaluating `both >= new_content_threshold -> DISTINCT_OVERLAP` before supersession ensures neither side's unique notes are dropped.
+
+## Screenshot Selection & CLI Usage
+
+`app/core/screenshot_selector.py` streams frames incrementally, filters out blurry/poorly-exposed/obstructed frames (with a `low_confidence` fallback if a long segment of `>= fallback_min_segment_sec` has zero usable frames), groups consecutive similar frames, prefers the latest complete frame when content grows within a group, and deduplicates group winners against a **sliding window of the last `dedup_window_size` (default `20`) kept screenshots** to bound comparison time while catching returns to recent earlier pages (`A -> B -> A`).
+
+Run from the command line:
+
+```powershell
+python cli.py path\to\lecture.mp4 --out .\out --interval 1.0
+```
+
+This writes full-resolution selected screenshots and a `report.json` summary into `.\out`.

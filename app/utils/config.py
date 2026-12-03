@@ -29,6 +29,12 @@ class Config:
     quality_scale_max: float = 100.0
 
     # Deduplication & feature matching
+    dedup_window_size: int = 20
+    identical_replace_margin: float = 2.0
+    writing_growth_margin: float = 0.01
+    writing_min_quality_ratio: float = 0.85
+    fallback_min_segment_sec: float = 6.0
+    segment_break_frames: int = 2
     phash_identical_distance: int = 4
     phash_dct_size: int = 32
     phash_hash_size: int = 8
@@ -74,4 +80,6 @@ class Config:
     mediapipe_hull_dilate_kernel: int = 7
 
     # Export options
+    screenshot_format: str = "png"
+    jpeg_quality: int = 95
     enhance: bool = False
