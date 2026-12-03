@@ -79,7 +79,13 @@ Observed marginal cases & mitigations:
 Run from the command line:
 
 ```powershell
-python cli.py path\to\lecture.mp4 --out .\out --interval 1.0
+python cli.py path\to\lecture.mp4 --out .\out --interval 1.0 --pdf .\out\notes.pdf
 ```
 
-This writes full-resolution selected screenshots and a `report.json` summary into `.\out`.
+This writes full-resolution selected screenshots, `report.json`, and optionally a PDF into `.\out` (supports `--page-size A4|Letter`, `--per-page 1|2|4`, `--timestamps`, and `--enhance`).
+
+## PDF Export & Optional Enhancement
+
+- `app/core/pdf_exporter.py` generates A4/Letter PDFs (`1`, `2`, or `4` screenshots per page) preserving original aspect ratios, centering within margins, using automatic page orientation, and embedding `HH:MM:SS` captions below images without overlapping them.
+- JPEG screenshots are passed directly to ReportLab without re-compression when enhancement is disabled, and frames are processed sequentially to keep memory flat.
+- `app/core/enhancement.py` is **OFF by default** (`enhance=False`, `perspective_correction=False`). When enabled, `enhance=True` applies gentle CLAHE on luminance (`L` in LAB) and mild unsharp-mask sharpening. `perspective_correction=True` is an independent flag that warps a detected 4-corner page contour onto the full canvas without auto-cropping; note that **enabling perspective correction may alter framing** if a strong background quadrilateral is detected.

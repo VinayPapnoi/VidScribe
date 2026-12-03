@@ -79,7 +79,24 @@ class Config:
     mediapipe_min_confidence: float = 0.5
     mediapipe_hull_dilate_kernel: int = 7
 
-    # Export options
+    # Export & enhancement options
     screenshot_format: str = "png"
     jpeg_quality: int = 95
+    pdf_page_size: str = "A4"
+    pdf_per_page: int = 1
+    pdf_orientation: str = "auto"
+    pdf_margin_pt: float = 36.0
+    pdf_slot_gap_pt: float = 14.0
+    pdf_caption_height_pt: float = 16.0
+    pdf_caption_font_name: str = "Helvetica"
+    pdf_caption_font_size: int = 9
     enhance: bool = False
+    enhance_clahe_clip_limit: float = 1.5
+    enhance_clahe_tile_grid: int = 8
+    enhance_sharpen_sigma: float = 1.0
+    enhance_sharpen_amount: float = 0.30
+    perspective_correction: bool = False
+    perspective_canny_low: int = 50
+    perspective_canny_high: int = 150
+    perspective_approx_epsilon_ratio: float = 0.02
+    perspective_min_area_ratio: float = 0.40
