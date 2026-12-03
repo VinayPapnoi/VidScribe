@@ -100,3 +100,8 @@ class Config:
     perspective_canny_high: int = 150
     perspective_approx_epsilon_ratio: float = 0.02
     perspective_min_area_ratio: float = 0.40
+
+    # Gallery UI & thumbnail caching
+    gallery_thumb_width: int = 220
+    gallery_thumb_height: int = 135
+    gallery_thumb_cache_max: int = 120

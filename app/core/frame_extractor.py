@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import subprocess
 from pathlib import Path
 from typing import Callable, Iterator, Optional, Tuple, Union
 
@@ -154,3 +155,76 @@ def extract_frames(
         yield from _extract_opencv(cap, metadata, cfg, cancel_callback, progress_callback)
     else:
         yield from _extract_ffmpeg(metadata, cfg, cancel_callback, progress_callback)
+
+
+def extract_frame_at(
+    video_path: Union[str, Path],
+    timestamp_sec: float,
+    config: Optional[Config] = None,
+) -> Tuple[float, np.ndarray]:
+    """Seek to ``timestamp_sec`` and return a single ``(actual_ts, full_res_frame)``."""
+    cfg = config or Config()
+    target_time = max(0.0, float(timestamp_sec))
+    cap, metadata = open_video(video_path)
+
+    if cap is not None:
+        try:
+            fps = metadata.fps
+            total_frames = metadata.frame_count
+            target_idx = int(round(target_time * fps))
+            if total_frames > 0:
+                target_idx = min(target_idx, total_frames - 1)
+
+            if target_idx > cfg.seek_frame_threshold:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, target_idx)
+                pos = int(round(cap.get(cv2.CAP_PROP_POS_FRAMES)))
+                current_pos = pos if pos >= 0 else 0
+            else:
+                current_pos = 0
+
+            while current_pos < target_idx:
+                if not cap.grab():
+                    break
+                current_pos += 1
+
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                # Retry from frame 0 or last readable frame if seek overshot.
+                cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, target_idx - 1))
+                ok, frame = cap.read()
+                if not ok or frame is None:
+                    raise RuntimeError(
+                        f"Could not decode frame at {target_time:.2f}s from {video_path}"
+                    )
+                decoded_idx = max(0, target_idx - 1)
+            else:
+                decoded_idx = current_pos
+            return decoded_idx / fps, frame
+        finally:
+            cap.release()
+
+    # FFmpeg fallback single-frame seek
+    frame_bytes = metadata.width * metadata.height * 3
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-ss",
+        f"{target_time:.3f}",
+        "-i",
+        metadata.path,
+        "-frames:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "bgr24",
+        "pipe:1",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, check=False)
+    if proc.returncode != 0 or len(proc.stdout) < frame_bytes:
+        raise RuntimeError(f"FFmpeg could not extract frame at {target_time:.2f}s from {video_path}")
+    frame = np.frombuffer(proc.stdout[:frame_bytes], dtype=np.uint8).reshape(
+        (metadata.height, metadata.width, 3)
+    ).copy()
+    return target_time, frame

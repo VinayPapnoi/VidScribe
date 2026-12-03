@@ -129,7 +129,8 @@ def test_worker_runs_offscreen_and_keeps_ui_responsive(qtbot, tmp_path: Path) ->
 
     assert result.stats.frames_selected == 2
     assert len(result.selected_frames) == 2
-    assert window.stack.currentWidget() is window.home_screen
+    assert window.stack.currentWidget() is window.gallery_screen
+    assert window.gallery_screen.list_widget.count() == 2
     assert window.processing_screen.progress_bar.value() == 100
     assert "Complete" in stages
     assert timer_ticks >= 3, f"Expected UI timer to fire during processing, got {timer_ticks}"

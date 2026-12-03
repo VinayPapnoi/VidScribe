@@ -7,9 +7,11 @@ from typing import Optional
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget
+from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QStackedWidget
 
+from app.core.pdf_exporter import export_pdf
 from app.core.screenshot_selector import SelectionResult
+from app.ui.gallery_screen import GalleryScreen
 from app.ui.home_screen import HomeScreen
 from app.ui.processing_screen import ProcessingScreen
 from app.utils.config import Config
@@ -34,22 +36,29 @@ class MainWindow(QMainWindow):
         self._show_dialogs = show_dialogs
         self._thread: Optional[QThread] = None
         self._worker: Optional[ProcessingWorker] = None
+        self._current_video_path: Optional[Path] = None
+        self._current_duration_sec: float = 0.0
+        self._current_run_config: Config = self._config
         self.last_result: Optional[SelectionResult] = None
         self.last_error: Optional[str] = None
 
         self.setWindowTitle("LectureNotes AI")
-        self.resize(780, 520)
+        self.resize(980, 640)
 
         self.stack = QStackedWidget()
         self.home_screen = HomeScreen(config=self._config)
         self.processing_screen = ProcessingScreen()
+        self.gallery_screen = GalleryScreen(config=self._config)
 
         self.stack.addWidget(self.home_screen)
         self.stack.addWidget(self.processing_screen)
+        self.stack.addWidget(self.gallery_screen)
         self.setCentralWidget(self.stack)
 
         self.home_screen.start_requested.connect(self.start_processing)
         self.processing_screen.cancel_requested.connect(self.cancel_processing)
+        self.gallery_screen.back_requested.connect(self._go_home)
+        self.gallery_screen.export_requested.connect(self._on_quick_export)
 
     def start_processing(
         self,
@@ -64,6 +73,8 @@ class MainWindow(QMainWindow):
 
         self.last_error = None
         self.last_result = None
+        self._current_video_path = Path(video_path)
+        self._current_duration_sec = 0.0
         self.processing_screen.reset()
         self.stack.setCurrentWidget(self.processing_screen)
 
@@ -72,6 +83,7 @@ class MainWindow(QMainWindow):
             enhance=enhance,
             use_mediapipe=self._config.use_mediapipe,
         )
+        self._current_run_config = run_cfg
         thread = QThread(self)
         worker = ProcessingWorker(
             video_path=Path(video_path),
@@ -81,7 +93,7 @@ class MainWindow(QMainWindow):
         worker.moveToThread(thread)
 
         thread.started.connect(worker.run)
-        worker.metadata_loaded.connect(self.processing_screen.set_duration)
+        worker.metadata_loaded.connect(self._on_metadata_loaded)
         worker.stage_changed.connect(self.processing_screen.set_stage)
         worker.progress.connect(self.processing_screen.set_progress)
         worker.stats_updated.connect(self.processing_screen.update_stats)
@@ -109,18 +121,53 @@ class MainWindow(QMainWindow):
         self._thread = None
         self._worker = None
 
+    def _on_metadata_loaded(self, duration_sec: float) -> None:
+        self._current_duration_sec = float(duration_sec)
+        self.processing_screen.set_duration(duration_sec)
+
+    def _go_home(self) -> None:
+        self.stack.setCurrentWidget(self.home_screen)
+
+    def _on_quick_export(self, frames: list) -> None:
+        if not frames:
+            return
+        if not self._show_dialogs:
+            return
+        default_dir = (
+            str(Path(self.last_result.work_dir) / "lecture_notes.pdf")
+            if self.last_result and self.last_result.work_dir
+            else "lecture_notes.pdf"
+        )
+        out_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export Lecture Notes PDF",
+            default_dir,
+            "PDF Files (*.pdf)",
+        )
+        if not out_path:
+            return
+        res = export_pdf(
+            frames,
+            out_path,
+            include_timestamps=True,
+            config=self._current_run_config,
+            preserve_order=True,
+        )
+        QMessageBox.information(
+            self,
+            "Export Complete",
+            f"Exported {res.image_count} screenshot(s) to {res.output_path} ({res.page_count} page(s)).",
+        )
+
     def _on_worker_finished(self, result: SelectionResult) -> None:
         self.last_result = result
-        self.stack.setCurrentWidget(self.home_screen)
+        self.gallery_screen.load_result(
+            result,
+            video_path=self._current_video_path,
+            duration_sec=self._current_duration_sec,
+        )
+        self.stack.setCurrentWidget(self.gallery_screen)
         self.processing_completed.emit(result)
-        if self._show_dialogs:
-            QMessageBox.information(
-                self,
-                "Processing Complete",
-                f"Selected {result.stats.frames_selected} screenshot(s) from "
-                f"{result.stats.frames_analyzed} analyzed frame(s).\n\n"
-                f"Saved to: {result.work_dir}",
-            )
 
     def _on_worker_failed(self, message: str) -> None:
         self.last_error = message
